@@ -202,6 +202,12 @@
             font-size: min(3vw, 18px);
             cursor: pointer;
         }
+        .btn-teal, .btn-bottom {
+            background: linear-gradient(90deg, #5de0d6, #4ab5fa);
+            color: #fff;
+            font-weight: 400;
+            cursor: pointer;
+        }
         .btn-teal {
             display: none;
             width: min(29.85vw, 188px);
@@ -209,11 +215,7 @@
             margin: auto auto 0;
             border: 0;
             border-radius: min(1.244vw, 8px);
-            background: linear-gradient(90deg, #5de0d6, #4ab5fa);
-            color: #fff;
             font-size: min(4.478vw, 28px);
-            font-weight: 400;
-            cursor: pointer;
         }
         .card-wrapper:first-child .leave-card {
             display: flex;
@@ -259,25 +261,22 @@
             white-space: nowrap;
         }
 
-		.btn-bottom {
-			position: fixed;
-			bottom: max(8px, env(safe-area-inset-bottom));
-			left: 50%;
-			transform: translateX(-50%);
-			width: min(100%, 630px);
-			max-width: none;
-			height: min(25vw, 50px);
-			border: none;
-			border-radius: 0;
-			background: linear-gradient(90deg, #27e2d4 0%, #1878e8 100%);
-			color: #ffffff;
-			font-size: min(4vw, 20px);
-			font-weight: 400;
-			letter-spacing: 2px;
-			cursor: pointer;
-			z-index: 100;
-			transition: opacity 0.2s;
-		}
+        .btn-bottom {
+            position: fixed;
+            bottom: max(8px, env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(100%, 630px);
+            height: min(12.19vw, 77px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            border-radius: 0;
+            font-size: min(4.146vw, 26px);
+            z-index: 100;
+            transition: opacity 0.2s;
+        }
 
         .btn-bottom:active {
             opacity: 0.8;
@@ -506,7 +505,7 @@
                         const leaveList = JSON.parse(localStorage.getItem('leaveList')) || [];
                         const remaining = leaveList.filter(item => item.id !== card.dataset.recordId);
                         localStorage.setItem('leaveList', JSON.stringify(remaining));
-                        updateAlertBanner(remaining);
+                        updateListControls(remaining);
                         card.closest('.card-wrapper').remove();
                         timer = undefined;
                     }, 3000);
@@ -520,13 +519,15 @@
             return leaveList.length > 0 && normalizeReason(leaveList[0].reason) === '实习实践';
         }
 
-        function updateAlertBanner(leaveList){
-            document.getElementById('alertBanner').hidden = !isLatestInternship(leaveList);
+        function updateListControls(leaveList){
+            const internship = isLatestInternship(leaveList);
+            document.getElementById('alertBanner').hidden = !internship;
+            const canExtend = !internship && leaveList[0]?.status === '待销假';
+            document.querySelector('.btn-bottom').textContent = canExtend ? '提交续假' : '提交请假';
         }
 
         function renderNewLeaveCards(leaveList){
             const container = document.getElementById('leaveListContainer');
-            updateAlertBanner(leaveList);
             const mockList = [];
             const reasons = ['实习实践', '事假', '病假', '回家', '周末外出'];
             for (let i = 1; i <= 5; i++) {
@@ -705,14 +706,12 @@
             const cards = Array.from(document.querySelectorAll('.leave-card'));
             const latestCard = cards.find(card => !card.dataset.recordId.startsWith('mock-'));
             const statusOverrides = JSON.parse(localStorage.getItem('leaveStatusOverrides')) || {};
-            let hasPending = false;
 
             cards.forEach(card => {
                 if (card.dataset.recordId.startsWith('mock-')) return;
                 const isLatest = card === latestCard;
                 const savedStatus = statusOverrides[card.dataset.recordId];
                 const status = isLatest && savedStatus !== '已销假' ? '待销假' : '已销假';
-                if (status === '待销假') hasPending = true;
                 const tag = card.querySelector('.corner-tag');
                 if (!tag.classList.contains('pending')) {
                     tag.classList.toggle('closed', status === '已销假');
@@ -724,7 +723,6 @@
                 statusRow.querySelector('.value-text').textContent = status;
                 statusOverrides[card.dataset.recordId] = status;
             });
-            document.querySelector('.btn-bottom').textContent = hasPending ? '提交请假' : '提交请假';
             localStorage.setItem('leaveStatusOverrides', JSON.stringify(statusOverrides));
 
             leaveList.forEach(item => {
@@ -738,6 +736,7 @@
                 }
             });
             localStorage.setItem('leaveList', JSON.stringify(leaveList));
+            updateListControls(leaveList);
         }
         function showDetail(card, view = 'detail') {
             const values = {};
