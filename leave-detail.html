@@ -53,9 +53,39 @@
         .time-dialog{width:min(92vw,500px);border:0;border-radius:14px;padding:0;box-shadow:0 18px 48px rgba(0,0,0,.2)}.time-dialog::backdrop{background:rgba(0,0,0,.42)}.time-dialog-content{padding:24px}.time-dialog-title{font-size:20px;font-weight:500;margin-bottom:22px}.time-dialog-row{display:flex;align-items:center;gap:14px;margin:16px 0;font-size:16px}.time-dialog-row span{width:72px;flex:0 0 72px}.time-dialog-row input{flex:1;min-width:0;border:1px solid #ddd;border-radius:6px;padding:10px;font-size:16px;color:#333;background:#fff}.time-dialog-actions{display:flex;justify-content:flex-end;gap:14px;margin-top:26px}.time-dialog-actions button{min-width:88px;height:38px;border:0;border-radius:6px;font-size:15px;cursor:pointer}.time-dialog-cancel{background:#f2f3f5;color:#555}.time-dialog-confirm{background:#438cf2;color:#fff}
         body>section:first-of-type{margin-top:0;padding-top:min(2.54vw,16px);background:#fff}
         @media(max-width:480px){.label{width:26vw;flex-basis:26vw}.detail-row{padding-left:14px;padding-right:14px}.radio-group{gap:8px;justify-content:flex-start}.submission-mode .time-picker{grid-template-columns:minmax(0,1fr)}.submission-mode .time-picker .time-separator{display:none}.submission-mode .time-picker input[type=datetime-local]{min-width:0}}
+        .slip-countdown:not([hidden]) {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: min(12.44vw, 78px);
+            gap: min(1.49vw, 9px);
+            background: #f5f6f8;
+            color: #050505;
+            font-size: min(4.478vw, 28px);
+            line-height: 1.2;
+            font-variant-numeric: tabular-nums;
+        }
+        .slip-countdown svg {
+            width: min(5.72vw, 36px);
+            height: min(5.72vw, 36px);
+            transform: translateY(5%);
+            fill: #e62020;
+        }
     </style>
 </head>
 <body>
+    <div id="slipCountdown" class="slip-countdown" role="timer" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M1.4 7A4 4 0 0 1 7 1.4 11.7 11.7 0 0 0 1.4 7M17 1.4A4 4 0 0 1 22.6 7 11.7 11.7 0 0 0 17 1.4"/>
+            <circle cx="12" cy="12.5" r="10"/>
+            <path d="M5.5 19.5 3 22M18.5 19.5 21 22" fill="none" stroke="#e62020" stroke-width="3" stroke-linecap="round"/>
+            <path d="M12 7.5V13L8.5 16.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>倒计时：<span id="slipSeconds">59</span>秒</span>
+    </div>
     <section><h2 class="section-title">请假信息</h2>
         <div class="detail-row"><label class="label required" for="semester">学期</label><input id="semester" class="field" value="2026-2027学年第一学期"></div>
         <div class="detail-row tall"><span class="label required">请假时间</span><div class="time-picker"><input id="startTimePicker" type="datetime-local" value="2025-11-16T09:00" aria-label="开始时间" required><span id="timeSeparator" class="time-separator">至</span><input id="endTimePicker" type="datetime-local" value="2025-11-16T14:00" aria-label="结束时间" required><span class="time-placeholder">请选择请假时间</span><span id="leaveTimeDisplay" class="field time-display"></span><button id="timePickerTrigger" class="time-picker-trigger" type="button" aria-label="请选择请假时间"></button><input id="leaveTime" type="hidden" value=""></div></div>
@@ -106,6 +136,20 @@
         
         const selectedRecord = JSON.parse(localStorage.getItem('selectedLeaveRecord')||'null');
         const detailStorageKey = `leaveDetail:${selectedRecord ? selectedRecord.id : 'default'}`;
+
+        if (selectedRecord && !selectedRecord.isNew && new URLSearchParams(location.search).get('view') === 'slip') {
+            document.title = '请假条';
+            document.getElementById('slipCountdown').hidden = false;
+            const seconds = document.getElementById('slipSeconds');
+            const deadline = Date.now() + 59000;
+
+            function tick() {
+                const remaining = Math.max(0, deadline - Date.now());
+                seconds.textContent = Math.ceil(remaining / 1000);
+                if (remaining > 0) setTimeout(tick, remaining % 1000 || 1000);
+            }
+            tick();
+        }
 
         let uploadedBase64Images = []; 
         const materialUpload = document.getElementById('materialUpload');

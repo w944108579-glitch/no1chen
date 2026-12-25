@@ -203,76 +203,60 @@
             cursor: pointer;
         }
         .btn-teal {
-            width: min(30vw, 180px);
-            height: min(10vw, 50px);
-            margin: 30px auto 20px;
-            display: block;
+            display: none;
+            width: min(29.85vw, 188px);
+            height: min(9.45vw, 60px);
+            margin: auto auto 0;
             border: 0;
-            border-radius: min(2.222vw, 14px);
-            background: linear-gradient(90deg, #27e2d4 0%, #1878e8 100%);
+            border-radius: min(1.244vw, 8px);
+            background: linear-gradient(90deg, #5de0d6, #4ab5fa);
             color: #fff;
-            font-size: min(4vw, 20px);
+            font-size: min(4.478vw, 28px);
             font-weight: 400;
-            cursor: default;
-            pointer-events: none;
-			display: none;
-
+            cursor: pointer;
         }
-        .corner-tag-orange,
-        .corner-tag-purple {
-            position: absolute;
-            right: 0;
-            bottom: 0;
-            width: min(10vw, 60px);
-            height: min(10vw, 60px);
-            color: #fff;
-            font-size: 15px;
-            line-height: 1;
-            white-space: nowrap;
-            pointer-events: none;
-            z-index: 2;
+        .card-wrapper:first-child .leave-card {
+            display: flex;
+            flex-direction: column;
+            padding-bottom: min(4.975vw, 31px);
         }
-		.corner-tag-pending::before {
-            background: #ff7a45 !important;
-        }
-        .corner-tag-orange::before,
-        .corner-tag-purple::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            clip-path: polygon(100% 0, 100% 100%, 0 100%);
-        }
-        .corner-tag-orange::before {
-            background: #ff9a3c;
-        }
-        .corner-tag-purple::before {
-            background: #b77be0;
-        }
-		.corner-tag-orange span,
-        .corner-tag-purple span {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: min(10vw, 20px);
-            height: min(10vw, 20px);
+        .card-wrapper:first-child .btn-teal {
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 300;
-            font-size: min(2.1vw, 14px);
-            text-align: center;
-            transform: translate(-20%, -25%) rotate(-45deg);
         }
-        .corner-tag-orange::after,
-        .corner-tag-purple::after {
-            content: "";
+        .corner-tag {
             position: absolute;
             right: 0;
             bottom: 0;
-            width: 0;
-            height: 0;
-            border-bottom: min(4vw,25px) solid #ffffff;
-            border-left: min(4vw,25px) solid transparent;
+            width: min(11.94vw, 75px);
+            aspect-ratio: 1;
+            color: #fff;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .corner-tag::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: #ff7617;
+            clip-path: polygon(100% 0, 100% 73%, 73% 100%, 0 100%);
+        }
+        .corner-tag.closed::before {
+            background: #b77be0;
+        }
+        .corner-tag.pending::before {
+            background: #ff7a45;
+        }
+        .corner-tag span {
+            position: absolute;
+            top: 67.7%;
+            left: 67.7%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: min(2.82vw, 17.8px);
+            line-height: 1;
+            font-weight: 400;
+            white-space: nowrap;
         }
 
 		.btn-bottom {
@@ -299,7 +283,7 @@
             opacity: 0.8;
         }
 		/* 顶部提示条样式 */
-        .alert-banner {
+        .alert-banner:not([hidden]) {
             display: flex;
             align-items: center;
             justify-content: center;
@@ -513,13 +497,16 @@
             document.querySelectorAll('.leave-card').forEach(card => {
                 let timer;
                 const cancel = () => { clearTimeout(timer); timer = undefined; };
-                card.addEventListener('pointerdown', () => {
+                card.addEventListener('pointerdown', event => {
+                    if (event.target.closest('.btn-teal')) return;
                     timer = setTimeout(() => {
                         const deletedIds = JSON.parse(localStorage.getItem('deletedLeaveRecordIds')) || [];
                         if (!deletedIds.includes(card.dataset.recordId)) deletedIds.push(card.dataset.recordId);
                         localStorage.setItem('deletedLeaveRecordIds', JSON.stringify(deletedIds));
                         const leaveList = JSON.parse(localStorage.getItem('leaveList')) || [];
-                        localStorage.setItem('leaveList', JSON.stringify(leaveList.filter(item => item.id !== card.dataset.recordId)));
+                        const remaining = leaveList.filter(item => item.id !== card.dataset.recordId);
+                        localStorage.setItem('leaveList', JSON.stringify(remaining));
+                        updateAlertBanner(remaining);
                         card.closest('.card-wrapper').remove();
                         timer = undefined;
                     }, 3000);
@@ -529,9 +516,17 @@
             });
         }
 
-                function renderNewLeaveCards(leaveList){
+        function isLatestInternship(leaveList){
+            return leaveList.length > 0 && normalizeReason(leaveList[0].reason) === '实习实践';
+        }
+
+        function updateAlertBanner(leaveList){
+            document.getElementById('alertBanner').hidden = !isLatestInternship(leaveList);
+        }
+
+        function renderNewLeaveCards(leaveList){
             const container = document.getElementById('leaveListContainer');
-            const alertBanner = document.getElementById('alertBanner');
+            updateAlertBanner(leaveList);
             const mockList = [];
             const reasons = ['实习实践', '事假', '病假', '回家', '周末外出'];
             for (let i = 1; i <= 5; i++) {
@@ -551,9 +546,7 @@
             }
             // 请假记录按提交顺序保存，新提交的记录始终排在第一张；模拟记录固定排在其后。
             const fullList = [...leaveList, ...mockList];
-            const hasTimeline = leaveList.length > 0
-                && normalizeReason(leaveList[0].reason) === '实习实践';
-            alertBanner.hidden = !hasTimeline;
+            const hasTimeline = isLatestInternship(leaveList);
 
             const cardsHtml = fullList.map((item, index) => {
                 const showTime = formatIsoTime(item.startTime) + "至" + formatIsoTime(item.endTime);
@@ -563,7 +556,7 @@
                 const isLatest = index === 0 && hasTimeline;
                 
                 let timelineHtml = '';
-                let ribbonHtml = '';
+                const tagClass = isLatest ? ' pending' : item.status === '已销假' ? ' closed' : '';
 
                 if (isLatest) {
                 
@@ -636,14 +629,9 @@
                 return `
                 <div class="card-wrapper">
                     <div class="leave-card has-student" data-record-id="${item.id}" data-start-time="${item.startTime}">
-                        ${ribbonHtml}
-                        <!-- 第一张真实请假卡片显示审批中角标 -->
-                        ${isLatest
-                            ? `<div class="corner-tag-orange corner-tag-pending"><span>审批中</span></div>` 
-                            : item.status === '已销假'
-                                ? `<div class="corner-tag-purple"><span>已销假</span></div>`
-                                : `<div class="corner-tag-orange"><span>${item.status || '待销假'}</span></div>`
-                        }
+                        <div class="corner-tag${tagClass}">
+                            <span>${isLatest ? '审批中' : (item.status || '待销假')}</span>
+                        </div>
                         <div class="row-item">
                             <span class="label-text">学号</span>
                             <span class="value-text">2025903066</span>
@@ -673,6 +661,7 @@
                             <span class="label-text">销假状态</span>
                             <span class="value-text status-text">${item.status}</span>
                         </div>
+                        <button type="button" class="btn-teal" onclick="showDetail(this.closest('.leave-card'), 'slip')">请假条</button>
                     </div>
                     ${timelineHtml}
                 </div>
@@ -724,14 +713,11 @@
                 const savedStatus = statusOverrides[card.dataset.recordId];
                 const status = isLatest && savedStatus !== '已销假' ? '待销假' : '已销假';
                 if (status === '待销假') hasPending = true;
-                const tag = card.querySelector('[class^="corner-tag-"]');
-				if (tag.classList.contains('corner-tag-pending')) {
-					// 如果已经是审批中样式，就保持“审批中”不覆盖
-					tag.querySelector('span').textContent = '审批中';
-				} else {
-					tag.className = status === '待销假' ? 'corner-tag-orange' : 'corner-tag-purple';
-					tag.querySelector('span').textContent = status;
-				}
+                const tag = card.querySelector('.corner-tag');
+                if (!tag.classList.contains('pending')) {
+                    tag.classList.toggle('closed', status === '已销假');
+                    tag.querySelector('span').textContent = status;
+                }
                 const statusRow = Array.from(card.querySelectorAll('.row-item')).find(row =>
                     row.querySelector('.label-text').textContent === '销假状态'
                 );
@@ -753,7 +739,7 @@
             });
             localStorage.setItem('leaveList', JSON.stringify(leaveList));
         }
-        function showDetail(card) {
+        function showDetail(card, view = 'detail') {
             const values = {};
             card.querySelectorAll('.row-item').forEach(row => {
                 const label = row.querySelector('.label-text');
@@ -770,7 +756,7 @@
                 description: detail.description || '',
                 status: values['销假状态']
             }));
-            window.location.replace("leave-detail.html");
+            window.location.replace(view === 'slip' ? 'leave-detail.html?view=slip' : 'leave-detail.html');
         }
         function jumpToSubmitPage() {
             localStorage.setItem('selectedLeaveRecord', JSON.stringify({
